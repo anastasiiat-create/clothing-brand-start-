@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clothing Brand - Insights</title>
+    <style>
+        :root {
+            --main-gradient: linear-gradient(135deg, #FF9A8B 0%, #FF6A88 55%, #FF99AC 100%);
+            --accent-gradient: linear-gradient(90deg, #ee0979, #ff6a00);
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --select-glow: 0 0 25px rgba(0, 255, 0, 0.7);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        body {
+            background: var(--main-gradient);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .cart-btn {
+            background: rgba(0,0,0,0.2);
+            padding: 10px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        #cart-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: yellow;
+            color: black;
+            border-radius: 50%;
+            padding: 2px 7px;
+            font-size: 12px;
+        }
+
+        main { padding: 20px; flex-grow: 1; padding-bottom: 110px; }
+
+        h2 {
+            text-align: center;
+            color: white;
+            font-size: 28px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* КАРТКИ МІШКІВ */
+        .item-card {
+            background: var(--card-bg);
+            margin-bottom: 25px;
+            padding: 10px;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            border: 5px solid transparent;
+            transition: border-color 0.4s ease, box-shadow 0.4s ease, background 0.4s ease;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+
+        .item-card.selected {
+            border-color: #00ff00;
+            box-shadow: var(--select-glow);
+            background: white;
+        }
+
+        /* ТУТ МАКСИМАЛЬНИЙ РОЗМІР МІШКІВ */
+        .img-box { 
+            width: 90%; /* Мішок займає майже всю ширину картки */
+            height: auto; /* Зберігає пропорції */
+            max-height: 250px; /* Обмежуємо висоту, щоб не вилазило за екран */
+            object-fit: contain; 
+            margin-bottom: 10px;
+        }
+
+        .item-name { 
+            font-size: 24px; 
+            font-weight: 900; 
+            color: #333; 
+            text-transform: uppercase;
+            padding-bottom: 10px;
+        }
+
+        /* КАРТКИ СТИЛІВ */
+        .styles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .style-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: 4px solid transparent;
+            display: flex;
+            flex-direction: column;
+            transition: 0.4s ease;
+        }
+
+        .style-card.selected {
+            border-color: #00ff00;
+            box-shadow: var(--select-glow);
+        }
+
+        .style-icon { font-size: 50px; margin-bottom: 10px; }
+
+        /* КНОПКИ */
+        .footer { position: fixed; bottom: 20px; width: 100%; max-width: 450px; padding: 0 20px; }
+        .btn-next {
+            width: 100%;
+            padding: 20px;
+            border: none;
+            border-radius: 50px;
+            background: var(--accent-gradient);
+            color: white;
+            font-size: 22px;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-shadow: 0 10px 20px rgba(238, 9, 121, 0.4);
+            cursor: pointer;
+        }
+
+        /* КОШИК */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal {
+            background: white;
+            width: 100%;
+            border-radius: 35px;
+            padding: 25px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .cart-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, #fff5f6, #ffffff);
+            padding: 12px;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            border: 2px solid #ff99ac;
+            box-shadow: 0 4px 10px rgba(255, 153, 172, 0.3);
+        }
+
+        .cart-item-info { display: flex; align-items: center; gap: 12px; font-weight: 900; }
+        .cart-img { width: 45px; height: 45px; object-fit: contain; }
+        .cart-emoji { font-size: 32px; }
+
+        /* ЕКРАН УСПІХУ */
+        .status-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--main-gradient);
+            z-index: 1000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .loader {
+            width: 100px;
+            height: 100px;
+            border: 10px solid rgba(255,255,255,0.3);
+            border-top: 10px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .checkmark {
+            display: none;
+            font-size: 200px;
+            color: white;
+            z-index: 1001;
+            animation: pop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+        canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div style="font-size: 28px;">☰</div>
+        <div style="font-weight:900; text-transform:uppercase;">Clothing brand</div>
+        <div class="cart-btn" onclick="openCart()">
+            🛒 <span id="cart-count">0</span>
+        </div>
+    </header>
+
+    <main>
+        <section id="p1" class="page active">
+            <h2>Select Weight</h2>
+            <div class="item-card" onclick="addToCart(this, '5 KG', 'https://i.postimg.cc/26tWqGp8/Chat-GPT-Image-Jan-14-2026-10-04-36-AM-removebg-preview-(1).png', true)">
+                <img src="https://i.postimg.cc/26tWqGp8/Chat-GPT-Image-Jan-14-2026-10-04-36-AM-removebg-preview-(1).png" class="img-box">
+                <span class="item-name">5 KG</span>
+            </div>
+            <div class="item-card" onclick="addToCart(this, '10 KG', 'https://i.postimg.cc/bvTHv1N3/Pakunki-odagu-na-foni-gradientu-removebg-preview-removebg-preview.png', true)">
+                <img src="https://i.postimg.cc/bvTHv1N3/Pakunki-odagu-na-foni-gradientu-removebg-preview-removebg-preview.png" class="img-box">
+                <span class="item-name">10 KG</span>
+            </div>
+            <div class="item-card" onclick="addToCart(this, '15 KG', 'https://i.postimg.cc/N0pmtYpC/Chat-GPT-Image-Jan-14-2026-10-04-21-AM-removebg-preview-removebg-preview.png', true)">
+                <img src="https://i.postimg.cc/N0pmtYpC/Chat-GPT-Image-Jan-14-2026-10-04-21-AM-removebg-preview-removebg-preview.png" class="img-box">
+                <span class="item-name">15 KG</span>
+            </div>
+        </section>
+
+        <section id="p2" class="page">
+            <h2>Choose Style</h2>
+            <div class="styles-grid">
+                <div class="style-card" onclick="addToCart(this, 'Streetwear', '🧥', false)">
+                    <span class="style-icon">🧥</span>
+                    <span class="item-name" style="font-size: 14px;">Streetwear</span>
+                </div>
+                <div class="style-card" onclick="addToCart(this, 'Classic', '👔', false)">
+                    <span class="style-icon">👔</span>
+                    <span class="item-name" style="font-size: 14px;">Classic</span>
+                </div>
+                <div class="style-card" onclick="addToCart(this, 'Sport', '👟', false)">
+                    <span class="style-icon">👟</span>
+                    <span class="item-name" style="font-size: 14px;">Sport</span>
+                </div>
+                <div class="style-card" onclick="addToCart(this, 'Value Mix', '👕', false)">
+                    <span class="style-icon">👕</span>
+                    <span class="item-name" style="font-size: 14px;">Value Mix</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="footer">
+        <button class="btn-next" onclick="handleNext()">Next</button>
+    </div>
+
+    <div class="overlay" id="cartOverlay">
+        <div class="modal">
+            <h3 style="text-align:center; margin-bottom:20px; text-transform:uppercase; color:#333;">Selection</h3>
+            <div id="cartContent"></div>
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button class="btn-next" style="background: #ccc; font-size: 16px; padding: 15px;" onclick="closeCart()">Back</button>
+                <button class="btn-next" style="font-size: 16px; padding: 15px;" onclick="finish()">Get insights</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-overlay" id="statusScreen">
+        <canvas id="fireworks"></canvas>
+        <div class="loader" id="loader"></div>
+        <div class="checkmark" id="checkmark">✓</div>
+    </div>
+</div>
+
+<script>
+    let cart = [];
+    let step = 1;
+
+    function addToCart(element, name, icon, isImg) {
+        cart.push({ name, icon, isImg });
+        updateCart();
+        element.classList.add('selected');
+        setTimeout(() => element.classList.remove('selected'), 800);
+    }
+
+    function updateCart() {
+        document.getElementById('cart-count').innerText = cart.length;
+        const container = document.getElementById('cartContent');
+        container.innerHTML = '';
+        cart.forEach((item, index) => {
+            const visual = item.isImg ? `<img src="${item.icon}" class="cart-img">` : `<span class="cart-emoji">${item.icon}</span>`;
+            container.innerHTML += `
+                <div class="cart-row">
+                    <div class="cart-item-info">${visual} <span>${item.name}</span></div>
+                    <div style="color:#ff5f6d; font-size: 20px; cursor:pointer;" onclick="removeItem(${index})">✕</div>
+                </div>
+            `;
+        });
+    }
+
+    function removeItem(index) {
+        cart.splice(index, 1);
+        updateCart();
+    }
+
+    function handleNext() {
+        if (step === 1) {
+            document.getElementById('p1').classList.remove('active');
+            document.getElementById('p2').classList.add('active');
+            step = 2;
+        } else {
+            openCart();
+        }
+    }
+
+    function openCart() { document.getElementById('cartOverlay').style.display = 'flex'; }
+    function closeCart() { document.getElementById('cartOverlay').style.display = 'none'; }
+
+    function finish() {
+        closeCart();
+        const screen = document.getElementById('statusScreen');
+        const loader = document.getElementById('loader');
+        const check = document.getElementById('checkmark');
+        screen.style.display = 'flex';
+        setTimeout(() => {
+            loader.style.display = 'none';
+            check.style.display = 'block';
+            startFireworks();
+        }, 1500);
+    }
+
+    function startFireworks() {
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let particles = [];
+        for (let i = 0; i < 120; i++) {
+            particles.push({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 18,
+                vy: (Math.random() - 0.5) * 18,
+                size: Math.random() * 4 + 2,
+                alpha: 1
+            });
+        }
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.alpha -= 0.01;
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                if (p.alpha <= 0) particles.splice(i, 1);
+            });
+            if (particles.length > 0) requestAnimationFrame(animate);
+        }
+        animate();
+    }
+</script>
+
+</body>
+</html>
